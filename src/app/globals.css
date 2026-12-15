@@ -1,26 +1,115 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-cashmere: #efe6da;
+  --color-cashmere-deep: #e3d5c3;
+  --color-latte: #d9c6b0;
+  --color-sand: #c9ae94;
+  --color-cappuccino: #4a3428;
+  --color-espresso: #3b2a21;
+  --color-roast: #2e2019;
+  --color-cocoa: #6b5546;
+  --color-mocha: #8a5a3c;
+  --color-terra: #8e4022;
+  --color-terra-light: #d9946f;
+  --color-terra-muted: #8c5f4b;
+
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
+
+  --ease-out-expo: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out-expo: cubic-bezier(0.7, 0, 0.2, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  background: var(--color-cashmere);
+  color: var(--color-espresso);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-terra);
+  color: var(--color-cashmere);
+}
+
+/* Custom cursor only on precise pointers */
+@media (pointer: fine) {
+  .has-custom-cursor,
+  .has-custom-cursor a,
+  .has-custom-cursor button {
+    cursor: none;
+  }
+}
+
+.eyebrow {
+  font-size: 0.8125rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.link-underline {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.4s var(--ease-out-expo);
+}
+.link-underline:hover,
+.link-underline:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* If JavaScript fails or is slow, the intro curtain still lifts by itself after 8s. */
+@keyframes preloader-failsafe {
+  to {
+    transform: translateY(-100%);
+    visibility: hidden;
+  }
+}
+.preloader-failsafe {
+  animation: preloader-failsafe 1.1s cubic-bezier(0.7, 0, 0.2, 1) 8s forwards;
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+.animate-spin-slow {
+  animation: spin-slow 16s linear infinite;
+}
+.animate-pulse-ring {
+  animation: pulse-ring 2.4s ease-out infinite;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-terra-light);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

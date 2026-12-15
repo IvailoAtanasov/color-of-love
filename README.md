@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Color of Love by Poli — website
 
-## Getting Started
+One-page site for the Color of Love salon. Next.js 16 (App Router), Tailwind CSS 4, GSAP + ScrollTrigger, Lenis smooth scroll. Deployed on Vercel.
 
-First, run the development server:
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # fill in the IDs you have
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things live
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| What | File |
+| --- | --- |
+| Texts, prices, team, contacts | `src/content/site.ts` |
+| Colours and fonts | `src/app/globals.css` (`@theme`), `src/app/layout.tsx` |
+| Sections | `src/components/sections/*` |
+| Hero photo, logos | `public/images/hero.jpg`, `public/brand/*` |
+| Analytics, cookie banner | `src/components/analytics/*`, `src/lib/analytics.ts` |
+| Booking form endpoint | `src/app/api/booking/route.ts` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Replace every `[ПЛЕЙСХОЛДЪР]` in `src/content/site.ts` before launch. Team portraits and gallery photos: add the
+files under `public/images/` and set `photo` / `src` in the same file.
 
-## Learn More
+## Tracking
 
-To learn more about Next.js, take a look at the following resources:
+All tags are optional and switched on by environment variables (see `.env.example`):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Google Tag Manager** – `NEXT_PUBLIC_GTM_ID`
+- **Google Analytics 4** – `NEXT_PUBLIC_GA_ID` (leave empty if GA4 is configured inside GTM)
+- **Google Ads** – `NEXT_PUBLIC_GOOGLE_ADS_ID` + `NEXT_PUBLIC_GOOGLE_ADS_BOOKING_LABEL` for the booking conversion
+- **Meta Pixel** – `NEXT_PUBLIC_META_PIXEL_ID`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Consent: Google Consent Mode v2 starts as *denied*; the Meta Pixel starts with consent *revoked*. The cookie banner
+grants both when the visitor accepts. "Настройки на бисквитките" in the footer reopens it.
 
-## Deploy on Vercel
+Events sent: `booking_cta_click` (floating button), `generate_lead` (form sent) + Google Ads conversion + Meta `Lead`.
+All events are also pushed to `dataLayer`, so they can be used as GTM triggers.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Booking emails
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `RESEND_API_KEY`, `BOOKING_EMAIL_TO` (and optionally `BOOKING_EMAIL_FROM` on a verified domain) to have each
+request emailed to the salon. Without them requests are only written to the server log.
+
+## Deploy
+
+Import the repository in Vercel, add the environment variables, deploy. No extra configuration needed.
