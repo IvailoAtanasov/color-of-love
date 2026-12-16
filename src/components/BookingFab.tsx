@@ -30,7 +30,7 @@ export function BookingFab() {
       const small = W < 768;
       let gx = W - (small ? 64 : 96), gy = H - (small ? 64 : 96), gs = small ? 0.42 : 0.55;
       if (hero && hero.top + hero.height / 2 > H * 0.12) {
-        gx = hero.left + hero.width / 2; gy = hero.top + hero.height / 2; gs = 1;
+        gx = hero.left + hero.width / 2; gy = hero.top + hero.height / 2; gs = hero.width / SIZE;
       } else if (dock && dock.top < H * 0.8 && dock.bottom > 0) {
         gx = dock.left + dock.width / 2; gy = dock.top + dock.height / 2; gs = 1;
       }
@@ -66,8 +66,8 @@ export function BookingFab() {
           <defs>
             <path id="fab-ring" d="M100,100 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0" />
           </defs>
-          <text fill="#EFE6DA" fontSize="13" letterSpacing="5" fontWeight="700" className="font-sans">
-            <textPath href="#fab-ring">РЕЗЕРВИРАЙ ЧАС ✦ РЕЗЕРВИРАЙ ЧАС ✦ РЕЗЕРВИРАЙ ЧАС ✦</textPath>
+          <text fill="#EFE6DA" fontSize="13" fontWeight="700" className="font-sans">
+            <textPath href="#fab-ring" textLength="536" lengthAdjust="spacing">РЕЗЕРВИРАЙ ЧАС ✦ РЕЗЕРВИРАЙ ЧАС ✦ РЕЗЕРВИРАЙ ЧАС ✦</textPath>
           </text>
         </svg>
         <span className="relative flex size-32 flex-col items-center justify-center rounded-full bg-terra text-center font-display text-2xl italic leading-none shadow-[0_20px_50px_-20px_rgba(0,0,0,.6)] transition-transform duration-500 ease-out-expo group-hover:-rotate-[8deg] group-hover:scale-110">

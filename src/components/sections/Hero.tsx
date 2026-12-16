@@ -10,8 +10,8 @@ const lines = ["Красотата", "не е рутина.", "Тя е риту�
 
 /**
  * Full-screen salon. The mouse steers a "camera" (pan + slight 3D tilt) around the room.
- * On touch screens the photo is shown at full width and a sideways swipe or tilting the phone
- * pans across it. When idle the camera drifts on its own.
+ * On touch screens the photo is shown at full width and a sideways swipe slides across it (touchCamera).
+ * When idle the desktop camera drifts on its own.
  * The booking button floats above everything (BookingFab) and parks in #hero-booking-slot.
  */
 export function Hero() {
@@ -22,101 +22,30 @@ export function Hero() {
 
   // Camera
   useEffect(() => {
-    if (prefersReducedMotion()) return;
     const touch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+    if (touch) return touchCamera(root.current!, cam.current!);
+    if (prefersReducedMotion()) return;
     let mx = 0, my = 0, nx = 0, ny = 0, last = 0, raf = 0;
-    // Touch only: how far the wide photo can slide sideways before its edge shows.
-    let range = 0;
-    const measure = () => {
-      const box = cam.current?.getBoundingClientRect();
-      range = box ? Math.max(0, (box.width - window.innerWidth) / 2 - 4) : 0;
-    };
-
     const onMove = (e: MouseEvent) => {
       mx = (e.clientX / window.innerWidth - 0.5) * 2;
       my = (e.clientY / window.innerHeight - 0.5) * 2;
       last = performance.now();
     };
-
-    // Phones: drag sideways to look around the salon (vertical swipes still scroll the page)…
-    let dragX: number | null = null, dragFrom = 0;
-    const onDown = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") return;
-      dragX = e.clientX;
-      dragFrom = mx;
-      void askTilt();
-    };
-    const onDrag = (e: PointerEvent) => {
-      if (dragX === null || !range) return;
-      mx = Math.max(-1, Math.min(1, dragFrom - (e.clientX - dragX) / range));
-      last = performance.now();
-    };
-    const onUp = () => {
-      dragX = null;
-    };
-    // …or tilt the phone.
-    let tiltBase: number | null = null;
-    const onTilt = (e: DeviceOrientationEvent) => {
-      if (e.gamma == null || e.beta == null || dragX !== null) return;
-      if (tiltBase === null) tiltBase = e.beta;
-      mx = Math.max(-1, Math.min(1, e.gamma / 22));
-      my = Math.max(-1, Math.min(1, (e.beta - tiltBase) / 25));
-      last = performance.now();
-    };
-    let tiltAsked = false;
-    const askTilt = async () => {
-      if (tiltAsked) return;
-      tiltAsked = true;
-      // iOS asks for permission, and only from a tap.
-      const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
-      try {
-        if (DOE?.requestPermission && (await DOE.requestPermission()) !== "granted") return;
-        window.addEventListener("deviceorientation", onTilt);
-      } catch {
-        /* no gyroscope or permission refused: dragging still works */
-      }
-    };
-
     const loop = (t: number) => {
-      const idle = t - last > (touch ? 4000 : 2500);
+      const idle = t - last > 2500;
       const tx = idle ? Math.sin(t / 3200) * 0.6 : mx;
       const ty = idle ? Math.cos(t / 4100) * 0.35 : my;
-      nx += (tx - nx) * (touch ? 0.08 : 0.05);
+      nx += (tx - nx) * 0.05;
       ny += (ty - ny) * 0.05;
       if (cam.current)
-        cam.current.style.transform = touch
-          ? `translate3d(${(-nx * range).toFixed(1)}px, ${(-ny * 18).toFixed(1)}px, 0) rotateY(${(nx * 3).toFixed(2)}deg)`
-          : `translate3d(${-nx * 45}px, ${-ny * 28}px, 0) rotateY(${nx * 4}deg) rotateX(${-ny * 3}deg) scale(1.08)`;
-      if (ui.current) ui.current.style.transform = `translate3d(${nx * (touch ? 8 : 14)}px, ${ny * 10}px, 0)`;
+        cam.current.style.transform = `translate3d(${-nx * 45}px, ${-ny * 28}px, 0) rotateY(${nx * 4}deg) rotateX(${-ny * 3}deg) scale(1.08)`;
+      if (ui.current) ui.current.style.transform = `translate3d(${nx * 14}px, ${ny * 10}px, 0)`;
       raf = requestAnimationFrame(loop);
     };
-
-    const sec = root.current!;
-    if (touch) {
-      measure();
-      window.addEventListener("resize", measure);
-      sec.addEventListener("pointerdown", onDown);
-      window.addEventListener("pointermove", onDrag, { passive: true });
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
-      // Android gives tilt without asking; iOS waits for the first tap (askTilt).
-      const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: unknown } | undefined;
-      if (DOE && !DOE.requestPermission) {
-        tiltAsked = true;
-        window.addEventListener("deviceorientation", onTilt);
-      }
-    } else {
-      window.addEventListener("mousemove", onMove);
-    }
+    window.addEventListener("mousemove", onMove);
     raf = requestAnimationFrame(loop);
     return () => {
       window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("resize", measure);
-      sec.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointermove", onDrag);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      window.removeEventListener("deviceorientation", onTilt);
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -163,9 +92,10 @@ export function Hero() {
 
       <div
         ref={ui}
-        className="absolute inset-0 flex flex-col justify-center gap-10 px-[6vw] pb-24 pt-32 md:flex-row md:items-center md:justify-between"
+        className="absolute inset-0 flex flex-col justify-center gap-6 px-[6vw] pb-28 pt-28 md:flex-row md:items-center md:justify-between md:gap-10 md:pb-24 md:pt-32"
       >
-        <div id="hero-booking-slot" aria-hidden="true" className="order-2 hidden size-[210px] shrink-0 md:order-1 md:block" />
+        {/* The floating "Резервирай час" button parks here: under the headline on the left on phones, left of it on desktop. */}
+        <div id="hero-booking-slot" aria-hidden="true" className="order-2 size-[clamp(130px,22svh,180px)] shrink-0 md:order-1 md:size-[210px]" />
         <div className="order-1 ml-auto max-w-[680px] text-right md:order-2">
           <h1 className="font-display text-[clamp(52px,7vw,112px)] font-medium leading-[0.92] tracking-[-0.02em]">
             {lines.map((line, i) => (
@@ -195,4 +125,80 @@ export function Hero() {
       </div>
     </section>
   );
+}
+
+/**
+ * Touch screens: the photo is wider than the screen; a sideways swipe slides it (with a little
+ * momentum) and it stays where it is left. A mostly vertical swipe scrolls the page as usual.
+ * The headline never moves. Before the first touch the photo glides slowly to hint that it can move.
+ */
+function touchCamera(section: HTMLElement, cam: HTMLElement) {
+  const reduced = prefersReducedMotion();
+  let range = 0; // px the photo can slide each way before its edge shows
+  let x = 0; // current offset, -range..range
+  let target = 0;
+  let velocity = 0;
+  let touched = false;
+  let raf = 0;
+  const measure = () => {
+    range = Math.max(0, (cam.offsetWidth - window.innerWidth) / 2 - 2);
+    target = Math.max(-range, Math.min(range, target));
+  };
+
+  let startX = 0, startY = 0, lastX = 0, lastT = 0;
+  let axis: "x" | "y" | null = null;
+  const onStart = (e: TouchEvent) => {
+    const t = e.touches[0];
+    startX = lastX = t.clientX;
+    startY = t.clientY;
+    lastT = performance.now();
+    axis = null;
+    velocity = 0;
+    touched = true;
+    target = x;
+  };
+  const onMove = (e: TouchEvent) => {
+    const t = e.touches[0];
+    const dx = t.clientX - startX, dy = t.clientY - startY;
+    if (!axis && Math.hypot(dx, dy) > 8) axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+    if (axis !== "x") return; // vertical: let the page scroll
+    e.preventDefault(); // horizontal: keep the page still while the photo slides
+    const now = performance.now();
+    const step = t.clientX - lastX;
+    velocity = (step / Math.max(1, now - lastT)) * 16; // px per frame
+    lastX = t.clientX;
+    lastT = now;
+    target = Math.max(-range, Math.min(range, target + step));
+  };
+  const onEnd = () => {
+    if (axis !== "x") velocity = 0;
+    axis = null;
+  };
+
+  const loop = (t: number) => {
+    if (!touched && !reduced) target = Math.sin(t / 3600) * range * 0.35;
+    else if (Math.abs(velocity) > 0.1 && axis === null) {
+      target = Math.max(-range, Math.min(range, target + velocity));
+      velocity *= 0.92;
+    }
+    x += (target - x) * (reduced ? 1 : 0.18);
+    cam.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+    raf = requestAnimationFrame(loop);
+  };
+
+  measure();
+  window.addEventListener("resize", measure);
+  section.addEventListener("touchstart", onStart, { passive: true });
+  section.addEventListener("touchmove", onMove, { passive: false });
+  section.addEventListener("touchend", onEnd);
+  section.addEventListener("touchcancel", onEnd);
+  raf = requestAnimationFrame(loop);
+  return () => {
+    cancelAnimationFrame(raf);
+    window.removeEventListener("resize", measure);
+    section.removeEventListener("touchstart", onStart);
+    section.removeEventListener("touchmove", onMove);
+    section.removeEventListener("touchend", onEnd);
+    section.removeEventListener("touchcancel", onEnd);
+  };
 }
