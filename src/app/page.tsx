@@ -20,8 +20,20 @@ const jsonLd = {
   name: `${site.name} ${site.owner}`,
   description: site.description,
   image: "/images/hero.jpg",
-  telephone: site.phone,
-  address: site.address,
+  telephone: "+359893043837",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "ул. Константин Коцев, кв. Кръстова вада",
+    addressLocality: site.city,
+    addressCountry: "BG",
+  },
+  openingHoursSpecification: {
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    opens: "08:00",
+    closes: "20:00",
+  },
+  priceRange: "€€",
   sameAs: [site.instagram, site.facebook],
 };
 

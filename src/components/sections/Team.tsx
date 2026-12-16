@@ -6,9 +6,13 @@ import { team } from "@/content/site";
 
 const placeholderTones = ["#c98b6e", "#cdb49b", "#d9a98f", "#b89a80"];
 
-/** Giant names; hovering one shows that person's portrait trailing the cursor. */
+/**
+ * Giant names. Desktop: hovering one shows that person's portrait trailing the cursor.
+ * Touch screens have no hover, so there a tap opens the portrait under the name instead.
+ */
 export function Team() {
   const [active, setActive] = useState(-1);
+  const [open, setOpen] = useState(-1);
   const preview = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,17 +43,64 @@ export function Team() {
       <ul className="border-t border-espresso/25" onMouseLeave={() => setActive(-1)}>
         {team.map((m, i) => (
           <li key={m.name}>
+            {/* Desktop: hover a name, the portrait follows the cursor */}
             <a
               href="#contact"
               data-cursor="Запиши"
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
               onBlur={() => setActive(-1)}
-              className="flex flex-wrap items-baseline justify-between gap-3 border-b border-espresso/25 py-6 transition-[color,padding] duration-500 ease-out-expo hover:pl-10 hover:text-mocha"
+              className="hidden flex-wrap items-baseline justify-between gap-3 border-b border-espresso/25 py-6 transition-[color,padding] duration-500 ease-out-expo hover:pl-10 hover:text-mocha md:flex"
             >
               <span className="font-display text-[clamp(44px,7vw,110px)] leading-none tracking-[-0.02em]">{m.name}</span>
               <span className="eyebrow text-cocoa">{m.role}</span>
             </a>
+
+            {/* Phones and tablets: tap a name to open the portrait in place */}
+            <div className="border-b border-espresso/25 md:hidden">
+              <button
+                type="button"
+                aria-expanded={open === i}
+                aria-controls={`team-${i}`}
+                onClick={() => setOpen((v) => (v === i ? -1 : i))}
+                className={`flex w-full items-center justify-between gap-3 py-5 text-left transition-[color,padding] duration-500 ease-out-expo ${open === i ? "pl-4 text-mocha" : ""}`}
+              >
+                <span className="flex flex-col gap-2">
+                  <span className="font-display text-[clamp(40px,11vw,64px)] leading-none tracking-[-0.02em]">{m.name}</span>
+                  <span className="eyebrow text-cocoa">{m.role}</span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`grid size-11 shrink-0 place-items-center rounded-full border border-espresso/30 text-xl transition-transform duration-500 ease-out-expo ${open === i ? "rotate-45" : ""}`}
+                >
+                  +
+                </span>
+              </button>
+              <div
+                id={`team-${i}`}
+                className={`grid transition-[grid-template-rows,opacity] duration-600 ease-out-expo ${open === i ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+              >
+                <div className="overflow-hidden" inert={open !== i}>
+                  <div className="flex items-end gap-5 pb-7 pt-1">
+                    <div
+                      className={`relative aspect-[3/4] w-[min(58vw,260px)] shrink-0 overflow-hidden rounded-t-[160px] rounded-b-2xl transition-transform duration-700 ease-out-expo ${open === i ? "scale-100" : "scale-90"}`}
+                      style={{ background: placeholderTones[i % placeholderTones.length] }}
+                    >
+                      {m.photo ? (
+                        <Image src={m.photo} alt={m.name} fill sizes="(max-width: 768px) 58vw, 260px" className="object-cover" />
+                      ) : (
+                        <span aria-hidden="true" className="flex h-full items-center justify-center font-display text-7xl italic text-espresso/40">
+                          {m.name.replace(/[[\]]/g, "").charAt(0)}
+                        </span>
+                      )}
+                    </div>
+                    <a href="#contact" className="link-underline mb-2 text-sm font-bold uppercase tracking-[0.15em] text-espresso">
+                      Запиши час →
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
           </li>
         ))}
       </ul>

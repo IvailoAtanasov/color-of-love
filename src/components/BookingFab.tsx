@@ -9,7 +9,8 @@ const SIZE = 210;
 /**
  * The "Резервирай час" button floats above the page. It parks in #hero-booking-slot on the
  * first screen, docks small in the bottom-right corner while scrolling, and flies into
- * #contact-booking-slot when the contact section comes into view.
+ * #contact-booking-slot when the contact section comes into view. On phones it shrinks away
+ * while the services screen is in view (the cards carry their own booking link).
  */
 export function BookingFab() {
   const { ready } = useIntro();
@@ -33,6 +34,9 @@ export function BookingFab() {
       } else if (dock && dock.top < H * 0.8 && dock.bottom > 0) {
         gx = dock.left + dock.width / 2; gy = dock.top + dock.height / 2; gs = 1;
       }
+      // On phones the services cards fill the screen and have their own "Запази час": step aside.
+      const svc = small ? document.getElementById("services")?.getBoundingClientRect() : null;
+      if (svc && svc.top < H * 0.35 && svc.bottom > H * 0.75) gs = 0;
       if (Number.isNaN(fx)) { fx = gx; fy = gy; fs = gs; }
       fx += (gx - fx) * 0.12; fy += (gy - fy) * 0.12; fs += (gs - fs) * 0.12;
       if (ref.current)

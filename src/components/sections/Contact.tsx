@@ -1,11 +1,11 @@
 import { site } from "@/content/site";
 import { BookingForm } from "./BookingForm";
+import { LocationMap } from "./LocationMap";
 
-const details = [
-  { label: "Адрес", value: site.address },
-  { label: "Телефон", value: site.phone, href: site.phoneHref },
-  { label: "Работно време", value: site.hours },
-  { label: "Имейл", value: site.email, href: `mailto:${site.email}` },
+const details: { label: string; lines: readonly string[]; href?: string }[] = [
+  { label: "Адрес", lines: site.addressLines },
+  { label: "Телефон", lines: [site.phone], href: site.phoneHref },
+  { label: "Работно време", lines: site.hoursLines },
 ];
 
 export function Contact() {
@@ -15,7 +15,7 @@ export function Contact() {
         <div className="flex flex-wrap items-center justify-between gap-12">
           <div>
             <p className="eyebrow mb-8 text-cocoa">(05) Контакти</p>
-            <h2 className="font-display text-[clamp(64px,11vw,190px)] font-medium leading-[0.85] tracking-[-0.03em]">
+            <h2 className="font-display text-[clamp(56px,11vw,190px)] font-medium leading-[0.85] tracking-[-0.03em]">
               Ела да
               <br />
               <em className="text-mocha">се видим.</em>
@@ -33,10 +33,14 @@ export function Contact() {
                 <dd>
                   {d.href ? (
                     <a href={d.href} className="link-underline">
-                      {d.value}
+                      {d.lines.join(" ")}
                     </a>
                   ) : (
-                    d.value
+                    d.lines.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))
                   )}
                 </dd>
               </div>
@@ -45,17 +49,19 @@ export function Contact() {
               <dt className="mb-1.5 text-xs uppercase tracking-[0.25em] text-cocoa">Социални мрежи</dt>
               <dd>
                 <a href={site.instagram} target="_blank" rel="noopener noreferrer" className="link-underline">
-                  Instagram
-                </a>{" "}
-                ·{" "}
+                  Instagram {site.instagramHandle}
+                </a>
+                <br />
                 <a href={site.facebook} target="_blank" rel="noopener noreferrer" className="link-underline">
-                  Facebook
+                  Facebook {site.facebookHandle}
                 </a>
               </dd>
             </div>
           </dl>
           <BookingForm />
         </div>
+
+        <LocationMap />
       </div>
     </section>
   );

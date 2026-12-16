@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { services } from "@/content/site";
 import { trackBookingLead } from "@/lib/analytics";
+import { SELECT_SERVICE_EVENT } from "./Services";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -11,6 +12,17 @@ const field =
 
 export function BookingForm() {
   const [status, setStatus] = useState<Status>("idle");
+  const serviceRef = useRef<HTMLSelectElement>(null);
+
+  // "Запази час" on a services card preselects that service.
+  useEffect(() => {
+    const onSelect = (e: Event) => {
+      const title = (e as CustomEvent<string>).detail;
+      if (serviceRef.current && services.some((s) => s.title === title)) serviceRef.current.value = title;
+    };
+    window.addEventListener(SELECT_SERVICE_EVENT, onSelect);
+    return () => window.removeEventListener(SELECT_SERVICE_EVENT, onSelect);
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -54,9 +66,9 @@ export function BookingForm() {
       </label>
       <label className="flex flex-col gap-2 text-sm font-medium">
         Услуга
-        <select name="service" className={field} defaultValue={services[0].name}>
+        <select ref={serviceRef} name="service" className={field} defaultValue={services[0].title}>
           {services.map((s) => (
-            <option key={s.id}>{s.name}</option>
+            <option key={s.id}>{s.title}</option>
           ))}
         </select>
       </label>
