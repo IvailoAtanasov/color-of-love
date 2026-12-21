@@ -11,6 +11,8 @@ export const SELECT_SERVICE_EVENT = "col:select-service";
 const STEP = 17; // degrees between neighbouring cards
 const SPAN = STEP * services.length;
 const TILT = 4; // the ring leans back slightly, like the cards stand on a floor
+const EDGE = 0.2; // desktop: the outer 20% of the ring's width on each side turns it; the middle stands still
+const MAX_SPEED = 0.7; // degrees per frame with the mouse at the very edge (~ one card every 0.4 s)
 
 type Geometry = { R: number; W: number; H: number };
 const DESKTOP: Geometry = { R: 1400, W: 360, H: 560 };
@@ -19,7 +21,9 @@ const MOBILE: Geometry = { R: 1150, W: 300, H: 540 };
 
 /**
  * Услуги: glass menu cards on a 3D ring in front of the reception desk, one card per menu section.
- * Desktop: the mouse turns the ring (it drifts slowly when the mouse is elsewhere).
+ * Desktop: the ring turns while the mouse is near the left or right edge of the ring (faster closer to the
+ * edge) and stands still in the middle; it drifts slowly when the mouse is outside the section. A card under
+ * the mouse stops the ring and grows until the mouse leaves it.
  * Touch: swipe sideways, the ring snaps to the nearest card. Arrows work everywhere.
  * The section is exactly one screen tall; the ring scales to whatever space is left under the heading.
  */
@@ -30,7 +34,19 @@ export function Services() {
   const stage = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLElement | null)[]>([]);
-  const motion = useRef({ base: 0, rot: 0, mx: 0.5, inside: false, dirty: true });
+  // px/py: last mouse position (present = the mouse is in the window).
+  // held: index of the card under the mouse (-1 = none); while held the ring stands still at holdRot.
+  const motion = useRef({
+    base: 0,
+    rot: 0,
+    px: 0,
+    py: 0,
+    present: false,
+    dirty: true,
+    held: -1,
+    holdRot: 0,
+    releaseAt: 0,
+  });
   const [policyOpen, setPolicyOpen] = useState(false);
 
   const turn = (dir: 1 | -1) => {
@@ -78,25 +94,84 @@ export function Services() {
 
     // ---- per-frame: place every card on the arc ----
     const lit = new Array(services.length).fill(-1);
+    const grow = new Array(services.length).fill(0); // 0..1, eases towards 1 for the held card
+    let last = performance.now();
     const frame = () => {
       raf = 0;
       if (!visible) return;
-      const drift = finePointer.matches && !m.inside && !reduced.matches;
-      if (drift) m.base -= 0.06;
-      const target = m.base + (m.inside && finePointer.matches ? (0.5 - m.mx) * 200 : 0);
+      const now = performance.now();
+      const dt = Math.min(now - last, 50) / (1000 / 60); // in 60 fps frames, so speed is the same on any screen
+      last = now;
+      const fine = finePointer.matches;
+      const sr = sec.getBoundingClientRect();
+      const br = box.getBoundingClientRect();
+      const inSection = fine && m.present && m.py >= sr.top && m.py <= sr.bottom;
+      const inRing = inSection && m.py >= br.top && m.py <= br.bottom;
+
+      // Hold: hit-test every frame (not hover events), so a card that slides under a still mouse is caught too.
+      // Done before this frame's style writes, while layout is still clean.
+      const hitEl = inSection ? document.elementFromPoint(m.px, m.py)?.closest(".svc-card") : null;
+      const hit = hitEl ? cards.current.indexOf(hitEl as HTMLElement) : -1;
+      if (hit >= 0) {
+        m.releaseAt = 0;
+        if (m.held < 0) m.holdRot = m.rot;
+        m.held = hit;
+      } else if (m.held >= 0) {
+        // Short grace period, so brushing past a card's edge does not restart the ring.
+        if (!m.releaseAt) m.releaseAt = now + 250;
+        else if (now >= m.releaseAt) {
+          m.held = -1;
+          m.releaseAt = 0;
+          m.base = m.rot; // resume from where the ring stands
+        }
+      }
+      const holding = m.held >= 0;
+
+      // Steering: only in the outer EDGE of the ring's width, speed rising towards the edge.
+      let steer = 0;
+      if (!holding && inRing) {
+        const x = (m.px - br.left) / br.width;
+        if (x < EDGE) steer = MAX_SPEED * ((EDGE - x) / EDGE) ** 2;
+        else if (x > 1 - EDGE) steer = -MAX_SPEED * ((x - (1 - EDGE)) / EDGE) ** 2;
+        m.base += steer * dt;
+      }
+      const drift = fine && !inSection && !holding && !reduced.matches;
+      if (drift) m.base -= 0.06 * dt;
+      const target = holding ? m.holdRot : m.base;
       const delta = target - m.rot;
-      if (Math.abs(delta) > 0.01 || m.dirty || drift) {
-        m.rot += delta * (reduced.matches ? 1 : 0.07);
+      const ease = (k: number) => (reduced.matches ? 1 : 1 - Math.pow(1 - k, dt)); // per-frame k, frame-rate independent
+      let growing = false;
+      grow.forEach((g, i) => {
+        const want = i === m.held ? 1 : 0;
+        if (Math.abs(want - g) > 0.002) {
+          grow[i] = g + (want - g) * ease(0.18);
+          growing = true;
+        } else grow[i] = want;
+      });
+      if (Math.abs(delta) > 0.01 || m.dirty || drift || steer !== 0 || growing) {
+        m.rot += delta * ease(0.07);
         m.dirty = false;
         cards.current.forEach((el, i) => {
           if (!el) return;
           const a = ((((i * STEP + m.rot) % SPAN) + SPAN * 1.5) % SPAN) - SPAN / 2;
           const d = Math.cos((a * Math.PI) / 180);
           const shown = Math.abs(a) < 50;
-          el.style.transform = `rotateY(${a.toFixed(2)}deg) translateZ(${geo.R}px)`;
-          el.style.opacity = shown ? (0.2 + 0.8 * Math.pow(Math.max(0, d), 1.4)).toFixed(3) : "0";
+          const g = grow[i];
+          // The held card grows in its own plane at full brightness, anchored on its bottom row, so the
+          // "Научи повече" / "Запази час" links do not move away from the mouse; the card only gains area
+          // upwards and sideways, so the mouse stays inside wherever it entered. No extra translateZ: on an
+          // angled side card that would slide it sideways, out from under the mouse.
+          const py = geo.H / 2 - 30;
+          el.style.transform =
+            g > 0
+              ? `rotateY(${a.toFixed(2)}deg) translateZ(${geo.R}px) translateY(${py}px) scale(${(1 + 0.08 * g).toFixed(4)}) translateY(${-py}px)`
+              : `rotateY(${a.toFixed(2)}deg) translateZ(${geo.R}px)`;
+          const op = 0.2 + 0.8 * Math.pow(Math.max(0, d), 1.4);
+          el.style.opacity = shown ? (op + (1 - op) * g).toFixed(3) : "0";
           el.style.visibility = shown ? "visible" : "hidden";
-          el.style.setProperty("--dim", (0.55 + 0.45 * Math.max(0, d)).toFixed(3));
+          const dim = 0.55 + 0.45 * Math.max(0, d);
+          el.style.setProperty("--dim", (dim + (1 - dim) * g).toFixed(3));
+          el.style.zIndex = g > 0 ? "1" : "";
           const front = Math.abs(a) < STEP / 2 ? 1 : Math.abs(a) < 26 ? 0 : -1;
           if (front !== lit[i]) {
             lit[i] = front;
@@ -113,15 +188,16 @@ export function Services() {
 
     // ---- desktop mouse ----
     const onMouse = (e: MouseEvent) => {
-      if (!finePointer.matches) return;
-      const r = sec.getBoundingClientRect();
-      const inside = e.clientY >= r.top && e.clientY <= r.bottom;
-      const mx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-      // Keep the ring where it is when the mouse enters or leaves: fold the offset into the base.
-      if (m.inside && !inside) m.base += (0.5 - m.mx) * 200;
-      if (!m.inside && inside) m.base -= (0.5 - mx) * 200;
-      m.mx = mx;
-      m.inside = inside;
+      m.px = e.clientX;
+      m.py = e.clientY;
+      m.present = true;
+    };
+    // Mouse left the window (or the tab lost focus): stop steering, or the ring would spin on its own.
+    const onGone = () => {
+      m.present = false;
+    };
+    const onOut = (e: MouseEvent) => {
+      if (!e.relatedTarget) onGone();
     };
 
     // ---- touch / pen swipe ----
@@ -161,6 +237,8 @@ export function Services() {
     io.observe(sec);
     ro.observe(box);
     window.addEventListener("mousemove", onMouse, { passive: true });
+    document.addEventListener("mouseout", onOut);
+    window.addEventListener("blur", onGone);
     box.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp);
@@ -170,6 +248,8 @@ export function Services() {
       io.disconnect();
       ro.disconnect();
       window.removeEventListener("mousemove", onMouse);
+      document.removeEventListener("mouseout", onOut);
+      window.removeEventListener("blur", onGone);
       box.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -243,7 +323,7 @@ export function Services() {
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </button>
-            <span className="ml-1.5 hidden text-sm text-latte pointer-fine:inline">или движи мишката</span>
+            <span className="ml-1.5 hidden text-sm text-latte pointer-fine:inline">или доближи мишката до края</span>
             <span className="ml-1.5 text-sm text-latte max-[379px]:hidden pointer-fine:hidden">или плъзни</span>
             <button
               type="button"
@@ -307,21 +387,32 @@ export function Services() {
                   ))}
                 </ul>
                 {s.note && <p className="text-[11.5px] leading-[1.45] text-latte">{s.note}</p>}
-                <a
-                  href="#contact"
-                  onFocus={() => face(i)}
-                  onClick={() => {
-                    trackBookingClick(`services_${s.id}`);
-                    window.dispatchEvent(new CustomEvent(SELECT_SERVICE_EVENT, { detail: s.title }));
-                  }}
-                  className="mt-auto flex items-center justify-between border-t border-cashmere/20 pt-3.5 text-[11px] uppercase tracking-[0.25em] text-cashmere"
-                >
-                  Запази час
-                  <span className="sr-only"> – {s.title}</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E8B08F" strokeWidth="1.6" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
-                </a>
+                <div className="mt-auto flex items-center gap-4 border-t border-cashmere/20 pt-3.5">
+                  {s.details && (
+                    <a
+                      href={`/uslugi/${s.details.slug}`}
+                      onFocus={() => face(i)}
+                      className="whitespace-nowrap text-[12px] text-[#f0c3a6] underline decoration-[#f0c3a6]/40 underline-offset-4 hover:decoration-[#f0c3a6]"
+                    >
+                      Научи повече<span className="sr-only"> за {s.title}</span>
+                    </a>
+                  )}
+                  <a
+                    href="#contact"
+                    onFocus={() => face(i)}
+                    onClick={() => {
+                      trackBookingClick(`services_${s.id}`);
+                      window.dispatchEvent(new CustomEvent(SELECT_SERVICE_EVENT, { detail: s.title }));
+                    }}
+                    className={`${s.details ? "justify-end gap-3" : "justify-between"} flex flex-1 items-center text-[11px] uppercase tracking-[0.25em] text-cashmere`}
+                  >
+                    Запази час
+                    <span className="sr-only"> – {s.title}</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E8B08F" strokeWidth="1.6" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </a>
+                </div>
               </article>
             ))}
           </div>

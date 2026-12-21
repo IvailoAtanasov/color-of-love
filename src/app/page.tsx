@@ -12,38 +12,12 @@ import { About } from "@/components/sections/About";
 import { Team } from "@/components/sections/Team";
 import { Gallery } from "@/components/sections/Gallery";
 import { Contact } from "@/components/sections/Contact";
-import { site } from "@/content/site";
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "BeautySalon",
-  name: `${site.name} ${site.owner}`,
-  description: site.description,
-  image: "/images/hero.jpg",
-  telephone: "+359893043837",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "ул. Константин Коцев, кв. Кръстова вада",
-    addressLocality: site.city,
-    addressCountry: "BG",
-  },
-  openingHoursSpecification: {
-    "@type": "OpeningHoursSpecification",
-    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-    opens: "08:00",
-    closes: "20:00",
-  },
-  priceRange: "€€",
-  sameAs: [site.instagram, site.facebook],
-};
+import { jsonLdHtml, salonJsonLd } from "@/lib/structured-data";
 
 export default function Home() {
   return (
     <IntroProvider>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(salonJsonLd())} />
       <Preloader />
       <SmoothScroll />
       <Cursor />

@@ -20,6 +20,9 @@ export function BookingForm() {
       const title = (e as CustomEvent<string>).detail;
       if (serviceRef.current && services.some((s) => s.title === title)) serviceRef.current.value = title;
     };
+    // A service page links here as /?usluga=<id>#contact.
+    const fromPage = services.find((s) => s.id === new URLSearchParams(window.location.search).get("usluga"));
+    if (fromPage && serviceRef.current) serviceRef.current.value = fromPage.title;
     window.addEventListener(SELECT_SERVICE_EVENT, onSelect);
     return () => window.removeEventListener(SELECT_SERVICE_EVENT, onSelect);
   }, []);

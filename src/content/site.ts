@@ -33,6 +33,28 @@ export const nav = [
 ] as const;
 
 export type MenuItem = { name: string; price: string; time?: string };
+export type ServiceFaq = { q: string; a: string };
+/**
+ * Content for the service's own page (/uslugi/<slug>). A service gets a page and a
+ * "Научи повече" link on its card only when this is filled in.
+ */
+export type ServiceDetails = {
+  /** Web address: /uslugi/<slug>. Latin letters, words joined by "-". Do not change it once the page is live. */
+  slug: string;
+  /** Shown as the blue link in Google. Keep it under ~60 characters. */
+  seoTitle: string;
+  /** Shown under the link in Google. Keep it around 140–160 characters. */
+  seoDescription: string;
+  /** The page's main heading (H1). */
+  heading: string;
+  /** First paragraph, shown large under the heading. */
+  intro: string;
+  /** Further paragraphs, each with an optional subheading. */
+  body: { title?: string; text: string }[];
+  faq: ServiceFaq[];
+  /** Optional photo of your own work, in /public/images/services. */
+  image?: { src: string; alt: string; width: number; height: number };
+};
 export type MenuSection = {
   id: string;
   title: string;
@@ -41,6 +63,7 @@ export type MenuSection = {
   icon: string;
   items: MenuItem[];
   note?: string;
+  details?: ServiceDetails;
 };
 /** Full price menu (IMG_5440): one 3D card per section. Prices in €, time in minutes. */
 export const services: MenuSection[] = [
@@ -93,6 +116,48 @@ export const services: MenuSection[] = [
       { name: "Тониране", price: "60 €", time: "30 мин." },
       { name: "Speed Glaze (Wella Shinefinity) + сешоар", price: "90 €", time: "75 мин." },
     ],
+    // DRAFT text – to be checked and corrected by Poli before going live.
+    details: {
+      slug: "boyadisvane-na-kosa",
+      seoTitle: "Боядисване на коса в София, Кръстова вада | Color of Love",
+      seoDescription:
+        "Боядисване на корен и дължини, тониране и Speed Glaze с Wella Shinefinity в Color of Love by Poli, кв. Кръстова вада. Вижте цените и запазете час онлайн.",
+      heading: "Боядисване на коса",
+      intro:
+        "Цветът е най-бързият начин да промените усещането за себе си. В Color of Love боядисваме корен и дължини, освежаваме цвета с тониране и добавяме блясък със Speed Glaze – винаги след разговор за това какво искате и какво ще подхожда на косата ви.",
+      body: [
+        {
+          title: "Корен или цялата дължина?",
+          text: "Ако цветът по дължините е запазен и е израснал само коренът, боядисваме само него – по-бързо, по-щадящо и по-изгодно. Когато дължините са избледнели или искате нов нюанс, боядисваме корена и дължините заедно. За много дълга коса има отделна услуга Extra Long Hair, защото изисква повече продукт и време.",
+        },
+        {
+          title: "Тониране и Speed Glaze",
+          text: "Тонирането освежава нюанса, неутрализира нежелани топли или жълти отблясъци и връща дълбочината на цвета между две боядисвания. Speed Glaze с Wella Shinefinity е гланцираща грижа без амоняк, която подчертава цвета и придава видим блясък.",
+        },
+        {
+          title: "Сенкиране и бели коси",
+          text: "Сенкирането на корен прикрива белите косми меко, без рязка граница при израстване. Предлагаме също мъжко боядисване и боядисване на вежди.",
+        },
+      ],
+      faq: [
+        {
+          q: "Колко време отнема боядисването?",
+          a: "Боядисване на корен е около 75 минути, на корен и дължини – около 105 минути, а при много дълга коса – около 150 минути.",
+        },
+        {
+          q: "Колко често трябва да боядисвам корена?",
+          a: "Обикновено на 4 до 8 седмици, в зависимост от това колко бързо расте косата и колко контрастен е цветът спрямо естествения ви.",
+        },
+        {
+          q: "Мога ли да сменя цвета си драстично с едно посещение?",
+          a: "Зависи от сегашния цвят на косата. Голяма промяна, особено към по-светъл цвят или от тъмна боя, понякога изисква изсветляване или корекция на цвят и се планира след консултация.",
+        },
+        {
+          q: "Нужна ли е консултация преди боядисване?",
+          a: "За поддържащо боядисване не е задължителна. Ако искате нов цвят или не сте сигурни какво ще ви отива, препоръчваме индивидуална цветова консултация.",
+        },
+      ],
+    },
   },
   {
     id: "lightening",
@@ -108,6 +173,48 @@ export const services: MenuSection[] = [
       { name: "Mild Lightening – деликатно изсветляване и почистване на оттенък", price: "70 €", time: "90 мин." },
     ],
     note: "* При повече от 12 фолиа цената се увеличава с 60 € за всеки следващи започнати 12 фолиа.",
+    // DRAFT text – to be checked and corrected by Poli before going live.
+    details: {
+      slug: "balayage-i-izsvetlyavane",
+      seoTitle: "Балеаж и изсветляване на коса в София | Color of Love",
+      seoDescription:
+        "Brazilian Balayage, AirTouch, Freehand Balayage, Illuminage, Face Framing и кичури в Color of Love by Poli, кв. Кръстова вада, София. Консултация преди всяка техника.",
+      heading: "Балеаж и техники на изсветляване",
+      intro:
+        "Естествено слънчево изсветляване, мек преход от корена към връхчетата или светли кичури около лицето – всяка техника на изсветляване започва с консултация, защото резултатът зависи от сегашния цвят и състоянието на косата ви.",
+      body: [
+        {
+          title: "Кой балеаж да избера?",
+          text: "Freehand Balayage се нанася на ръка, без фолио, за мек и естествен ефект. Brazilian Balayage и AirTouch дават по-изразено и равномерно изсветляване с плавен преход и изискват повече време. Illuminage добавя фини светли отблясъци, които озаряват цвета, а Face Framing изсветлява само кичурите около лицето.",
+        },
+        {
+          title: "Кичури и деликатно изсветляване",
+          text: "Класическите кичури (Highlights) се правят с фолио – цената е до 12 фолиа, а при повече се добавя по 60 € за всеки следващи започнати 12 фолиа. Mild Lightening е деликатно изсветляване, което едновременно почиства натрупан нюанс.",
+        },
+        {
+          title: "Грижа за косата по време на изсветляване",
+          text: "При обезцветяване работим с WellaPlex – система, която защитава връзките в косата по време на процеса. Като допълнение можете да изберете и терапия за руса коса.",
+        },
+      ],
+      faq: [
+        {
+          q: "Колко време отнема балеажът?",
+          a: "Freehand Balayage е около 150 минути, а Brazilian Balayage и AirTouch – около 300 минути. Точното време зависи от дължината и гъстотата на косата.",
+        },
+        {
+          q: "Защо е нужна консултация и депозит?",
+          a: "Цената на изсветляването зависи от количеството продукт и времето за работа, затова я определяме след консултация. Часът се потвърждава с депозит от 100 €, който се възстановява при отказ поне 3 дни предварително.",
+        },
+        {
+          q: "Каква е разликата между балеаж и кичури?",
+          a: "Кичурите се правят с фолио и дават по-равномерно изсветляване от корена. Балеажът създава мек преход – по-тъмно в корена и по-светло към връхчетата – и израства по-незабележимо.",
+        },
+        {
+          q: "Колко често трябва да подновявам балеажа?",
+          a: "Тъй като преходът от корена е мек, балеажът израства естествено. Много клиенти го подновяват на няколко месеца, а между посещенията освежават нюанса с тониране.",
+        },
+      ],
+    },
   },
   {
     id: "bleaching",

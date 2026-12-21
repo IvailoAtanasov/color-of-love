@@ -214,8 +214,8 @@ body {
 }
 /* Phones and touch screens: bigger text, and no per-card blur, reflection or brightness filter (too heavy to animate). */
 @media (max-width: 639px) {
-  .svc-card { padding: 22px 20px 18px; }
-  .svc-row { font-size: 14px; padding: 8px 0; }
+  .svc-card { padding: 20px 20px 16px; gap: 8px; }
+  .svc-row { font-size: 14px; padding: 5px 0; }
   .svc-arrow { width: 46px; height: 46px; }
 }
 @media (pointer: coarse) {

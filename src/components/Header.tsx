@@ -8,7 +8,8 @@ import { nav, site } from "@/content/site";
  * Transparent header: white logo/links over dark sections (data-nav-theme="dark"),
  * colour logo and brown links over light ones. Burger menu below md.
  */
-export function Header() {
+/** `base` is prefixed to the "#section" links: "" on the home page, "/" on other pages. */
+export function Header({ base = "" }: { base?: string }) {
   const [dark, setDark] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -47,7 +48,7 @@ export function Header() {
         aria-label="Основна навигация"
         className="flex items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5"
       >
-        <a href="#home" data-cursor="↑" aria-label={`${site.name} – начало`} className="relative block h-16 w-[66px] sm:h-[84px] sm:w-[87px]">
+        <a href={`${base}#home`} data-cursor="↑" aria-label={`${site.name} – начало`} className="relative block h-16 w-[66px] sm:h-[84px] sm:w-[87px]">
           <Image
             src="/brand/logo-light.png"
             alt={site.name}
@@ -70,7 +71,7 @@ export function Header() {
         <ul className="hidden items-center gap-7 text-[13px] font-bold uppercase tracking-[0.15em] md:flex">
           {nav.map((item) => (
             <li key={item.href}>
-              <a href={item.href} className={`link-underline transition-colors duration-400 ${linkColor}`}>
+              <a href={`${base}${item.href}`} className={`link-underline transition-colors duration-400 ${linkColor}`}>
                 {item.label}
               </a>
             </li>
@@ -99,7 +100,7 @@ export function Header() {
         {nav.map((item) => (
           <a
             key={item.href}
-            href={item.href}
+            href={`${base}${item.href}`}
             onClick={() => setMenuOpen(false)}
             className="font-display text-5xl text-cashmere"
             tabIndex={menuOpen ? 0 : -1}
