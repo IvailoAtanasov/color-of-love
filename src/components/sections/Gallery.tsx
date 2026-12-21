@@ -1,22 +1,35 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { gallery } from "@/content/site";
+import { galleryCategories, type GalleryCategory, type GalleryShape } from "@/content/gallery";
+import { GalleryViewer } from "./GalleryViewer";
 
-const shapes: Record<(typeof gallery)[number]["shape"], string> = {
+const shapes: Record<GalleryShape, string> = {
   arch: "aspect-[3/4] rounded-t-[300px] rounded-b-2xl",
   square: "aspect-square rounded-2xl",
-  circle: "aspect-square rounded-full",
-  tall: "aspect-[3/4] rounded-2xl",
+  tall: "aspect-[3/5] rounded-full",
   archDown: "aspect-[3/4] rounded-t-2xl rounded-b-[300px]",
 };
-const tones = ["#d2bda5", "#c9ae94", "#8c5f4b", "#d2bda5", "#c9ae94", "#e3d5c3"];
 
-/** Three columns drifting at different speeds; each picture is unmasked as it enters. */
+/** Round bottoms (pill, upside-down arch) need the caption higher so the curve does not cut it. */
+const captionPad: Record<GalleryShape, string> = {
+  arch: "pb-6 sm:pb-8",
+  square: "pb-6 sm:pb-8",
+  tall: "pb-14 sm:pb-24",
+  archDown: "pb-12 sm:pb-20",
+};
+
+const photoCount = (n: number) => `${n} ${n === 1 ? "снимка" : "снимки"}`;
+
+/**
+ * One cover per category in three columns drifting at different speeds; each cover is
+ * unmasked as it enters. Clicking a cover opens that category's photos in a full-screen slider.
+ */
 export function Gallery() {
   const root = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState<GalleryCategory | null>(null);
 
   useGSAP(
     () => {
@@ -40,7 +53,8 @@ export function Gallery() {
     { scope: root }
   );
 
-  const columns = [gallery.slice(0, 2), gallery.slice(2, 4), gallery.slice(4, 6)];
+  // Left column: first two; middle: the third; right: the last two (side by side on phones).
+  const columns = [galleryCategories.slice(0, 2), galleryCategories.slice(2, 3), galleryCategories.slice(3)];
 
   return (
     <section id="gallery" ref={root} data-nav-theme="light" className="px-6 pb-32 pt-40 sm:px-8">
@@ -55,26 +69,39 @@ export function Gallery() {
           {columns.map((col, ci) => (
             <div
               key={ci}
-              className={`flex flex-col gap-4 md:gap-5 ${ci === 1 ? "g-col-down md:pt-36" : "g-col-up"} ${ci === 2 ? "md:pt-16" : ""}`}
+              className={`flex flex-col gap-4 md:gap-5 ${ci === 1 ? "g-col-down md:pt-36" : "g-col-up"} ${
+                ci === 2 ? "max-md:col-span-2 max-md:grid max-md:grid-cols-2 md:pt-16" : ""
+              }`}
             >
-              {col.map((item, i) => (
-                <figure
-                  key={item.alt}
+              {col.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setOpen(cat)}
                   data-cursor="Виж"
-                  className={`g-item relative overflow-hidden ${shapes[item.shape]}`}
-                  style={{ background: tones[(ci * 2 + i) % tones.length] }}
+                  aria-label={`${cat.label} – виж ${photoCount(cat.photos.length)}`}
+                  className={`g-item group relative block w-full overflow-hidden bg-latte text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terra ${shapes[cat.shape]}`}
                 >
-                  {item.src ? (
-                    <Image src={item.src} alt={item.alt} fill sizes="(min-width: 768px) 33vw, 50vw" className="object-cover transition-transform duration-700 ease-out-expo hover:scale-105" />
-                  ) : (
-                    <figcaption className="flex h-full items-center justify-center text-sm text-espresso/60">{item.alt}</figcaption>
-                  )}
-                </figure>
+                  <Image
+                    src={cat.cover.src}
+                    alt=""
+                    fill
+                    sizes="(min-width: 768px) 33vw, 50vw"
+                    className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-105"
+                  />
+                  <span className={`absolute inset-x-0 bottom-0 flex flex-col items-center gap-1 bg-linear-to-t from-espresso/75 via-espresso/30 to-transparent px-6 pt-16 text-center text-cashmere ${captionPad[cat.shape]}`}>
+                    <span className="font-display text-xl italic leading-tight text-balance sm:text-3xl xl:text-4xl">{cat.label}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-cashmere/80 sm:text-xs">
+                      {photoCount(cat.photos.length)}
+                    </span>
+                  </span>
+                </button>
               ))}
             </div>
           ))}
         </div>
       </div>
+      {open && <GalleryViewer category={open} onClose={() => setOpen(null)} />}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-// All editable salon content lives here. Team names and gallery photos are still placeholders.
+// All editable salon content lives here (gallery photos: src/content/gallery.ts). Team names are still placeholders.
 
 export const site = {
   name: "Color of Love",
@@ -187,14 +187,4 @@ export const team: { name: string; role: string; photo?: string }[] = [
   { name: "Жулиета Богданова", role: "Маникюрист" },
   { name: "Снежана Фьодорова", role: "Козметик" },
   { name: "Георги Пенков", role: "Гримьор" },
-];
-
-/** Add `src` once real work photos exist (put them in /public/images/gallery). */
-export const gallery: { src?: string; alt: string; shape: "arch" | "square" | "circle" | "tall" | "archDown" }[] = [
-  { alt: "Балеаж", shape: "arch" },
-  { alt: "Маникюр", shape: "square" },
-  { alt: "Прическа", shape: "circle" },
-  { alt: "Грим", shape: "tall" },
-  { alt: "Терапия за лице", shape: "square" },
-  { alt: "Боядисване", shape: "archDown" },
 ];
