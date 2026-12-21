@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { bookingPolicy, services } from "@/content/site";
 import { trackBookingClick } from "@/lib/analytics";
 
-/** Event the booking form listens to, so "Запази час" on a card preselects that service. */
+/** Event the Свободни часове section listens to, so "Запази час" on a card preselects that service. */
 export const SELECT_SERVICE_EVENT = "col:select-service";
 
 const STEP = 17; // degrees between neighbouring cards
@@ -398,7 +398,7 @@ export function Services() {
                     </a>
                   )}
                   <a
-                    href="#contact"
+                    href="#chasove"
                     onFocus={() => face(i)}
                     onClick={() => {
                       trackBookingClick(`services_${s.id}`);

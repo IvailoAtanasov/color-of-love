@@ -9,7 +9,7 @@ const SIZE = 210;
 /**
  * The "Резервирай час" button floats above the page. It parks in #hero-booking-slot on the
  * first screen, docks small in the bottom-right corner while scrolling, and flies into
- * #contact-booking-slot when the contact section comes into view. On phones it shrinks away
+ * #booking-slot when the Свободни часове section comes into view. On phones it shrinks away
  * while the services screen is in view (the cards carry their own booking link).
  */
 export function BookingFab() {
@@ -26,7 +26,7 @@ export function BookingFab() {
     const loop = () => {
       const W = window.innerWidth, H = window.innerHeight;
       const hero = visible(document.getElementById("hero-booking-slot"));
-      const dock = visible(document.getElementById("contact-booking-slot"));
+      const dock = visible(document.getElementById("booking-slot"));
       const small = W < 768;
       let gx = W - (small ? 64 : 96), gy = H - (small ? 64 : 96), gs = small ? 0.42 : 0.55;
       if (hero && hero.top + hero.height / 2 > H * 0.12) {
@@ -50,7 +50,7 @@ export function BookingFab() {
   return (
     <a
       ref={ref}
-      href="#contact"
+      href="#chasove"
       onClick={() => trackBookingClick("floating_button")}
       aria-label="Резервирай час"
       className="group fixed left-0 top-0 z-[60] block will-change-transform transition-opacity delay-700 duration-700"
@@ -58,7 +58,7 @@ export function BookingFab() {
     >
       <span
         data-magnetic
-        data-cursor="Към формата"
+        data-cursor="Към часовете"
         className="relative flex size-full items-center justify-center text-cashmere transition-transform duration-400 ease-out-expo"
       >
         <span aria-hidden="true" className="animate-pulse-ring absolute inset-10 rounded-full border border-terra-light" />

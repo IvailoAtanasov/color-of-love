@@ -1,5 +1,4 @@
 import { site } from "@/content/site";
-import { BookingForm } from "./BookingForm";
 import { LocationMap } from "./LocationMap";
 
 const details: { label: string; lines: readonly string[]; href?: string }[] = [
@@ -21,12 +20,10 @@ export function Contact() {
               <em className="text-mocha">се видим.</em>
             </h2>
           </div>
-          {/* The floating booking button parks here. */}
-          <div id="contact-booking-slot" aria-hidden="true" className="hidden size-[220px] shrink-0 md:block" />
         </div>
 
-        <div className="mt-24 grid gap-14 lg:grid-cols-[1fr_minmax(0,520px)]">
-          <dl className="grid content-start gap-8 text-[15px] leading-relaxed sm:grid-cols-2">
+        <div className="mt-24">
+          <dl className="grid content-start gap-8 text-[15px] leading-relaxed sm:grid-cols-2 lg:grid-cols-4">
             {details.map((d) => (
               <div key={d.label}>
                 <dt className="mb-1.5 text-xs uppercase tracking-[0.25em] text-cocoa">{d.label}</dt>
@@ -58,7 +55,6 @@ export function Contact() {
               </dd>
             </div>
           </dl>
-          <BookingForm />
         </div>
 
         <LocationMap />

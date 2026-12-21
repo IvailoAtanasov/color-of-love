@@ -44,7 +44,7 @@ export default async function ServicePage({ params }: PageProps<"/uslugi/[slug]"
   const s = find((await params).slug);
   if (!s) notFound();
   const d = s.details!;
-  const bookHref = `/?usluga=${s.id}#contact`;
+  const bookHref = `/?usluga=${s.id}#chasove`;
   const others = withDetails.filter((o) => o.id !== s.id);
 
   return (

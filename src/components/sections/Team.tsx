@@ -3,6 +3,10 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { team } from "@/content/site";
+import { SELECT_SPECIALIST_EVENT } from "./Availability";
+
+/** Booking with someone opens Свободни часове with that person selected. */
+const bookWith = (id: string) => window.dispatchEvent(new CustomEvent(SELECT_SPECIALIST_EVENT, { detail: id }));
 
 const placeholderTones = ["#c98b6e", "#cdb49b", "#d9a98f", "#b89a80"];
 
@@ -45,7 +49,8 @@ export function Team() {
           <li key={m.name}>
             {/* Desktop: hover a name, the portrait follows the cursor */}
             <a
-              href="#contact"
+              href="#chasove"
+              onClick={() => bookWith(m.id)}
               data-cursor="Запиши"
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
@@ -94,7 +99,7 @@ export function Team() {
                         </span>
                       )}
                     </div>
-                    <a href="#contact" className="link-underline mb-2 text-sm font-bold uppercase tracking-[0.15em] text-espresso">
+                    <a href="#chasove" onClick={() => bookWith(m.id)} className="link-underline mb-2 text-sm font-bold uppercase tracking-[0.15em] text-espresso">
                       Запиши час →
                     </a>
                   </div>

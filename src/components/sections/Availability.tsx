@@ -1,14 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { bookingPolicy, services, site, team } from "@/content/site";
-import { trackBookingClick } from "@/lib/analytics";
+import { trackBookingLead } from "@/lib/analytics";
+import { SELECT_SERVICE_EVENT } from "./Services";
 import { addDays, startTimes, todayInSalon, toMinutes, DAYS_AHEAD, type WeekAvailability } from "@/lib/availability";
 
-/** Event the booking form listens to: "Запази този час" fills in the service and the chosen time. */
-export const SELECT_SLOT_EVENT = "col:select-slot";
-export type SelectSlotDetail = { service: string; when: string };
+/** "Запиши" on a team member preselects that specialist here (detail: team id). */
+export const SELECT_SPECIALIST_EVENT = "col:select-specialist";
 
 const placeholderTones = ["#c98b6e", "#cdb49b", "#d9a98f", "#b89a80"];
 const LAST_WEEK = Math.floor(DAYS_AHEAD / 7);
@@ -37,12 +37,23 @@ const groupsOf = (times: string[]) =>
     .filter((g) => g.times.length);
 
 const noSubscribe = () => () => {};
+/** A service page links here as /?usluga=<service id>#chasove. */
+const serviceFromUrl = () => {
+  const id = new URLSearchParams(window.location.search).get("usluga");
+  return services.some((s) => s.id === id) ? id : null;
+};
+
+type Status = "idle" | "sending" | "sent" | "error";
+const field =
+  "w-full rounded-2xl border border-cashmere/25 bg-cashmere/8 px-4 py-3 text-base text-cashmere outline-none transition-colors placeholder:text-sand/70 focus:border-terra-light";
 
 type Pick = { specialist: string; date: string; time: string };
 
 export function Availability() {
   const [view, setView] = useState<"specialist" | "day">("specialist");
-  const [serviceId, setServiceId] = useState(services[0].id);
+  const urlService = useSyncExternalStore(noSubscribe, serviceFromUrl, () => null);
+  const [chosenService, setServiceId] = useState<string | null>(null);
+  const serviceId = chosenService ?? urlService ?? services[0].id;
   const [specialist, setSpecialist] = useState(team[0].id);
   // "Today" is read in the browser (null while prerendering) so the page never carries a stale date.
   const today = useSyncExternalStore(noSubscribe, todayInSalon, () => null);
@@ -51,6 +62,7 @@ export function Availability() {
   const [pick, setPick] = useState<Pick | null>(null);
   const [data, setData] = useState<{ key: string; slots: WeekAvailability } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [status, setStatus] = useState<Status>("idle");
 
   const start = today ? addDays(today, week * 7) : null;
   const key = start ? `${serviceId}|${start}` : null;
@@ -77,7 +89,14 @@ export function Availability() {
   const timesFor = (who: string, d: string | undefined) =>
     loading || !data || !d ? [] : startTimes(data.slots[who]?.[d], duration);
 
-  const resetPick = () => setPick(null);
+  const resetPick = () => {
+    setPick(null);
+    setStatus("idle");
+  };
+  const choose = (p: Pick) => {
+    setPick(p);
+    setStatus("idle");
+  };
   const chooseService = (id: string) => {
     setServiceId(id);
     setFailed(null);
@@ -90,18 +109,62 @@ export function Availability() {
     resetPick();
   };
 
+  // "Запази час" on a services card or "Запиши" on a team member preselects them here.
+  useEffect(() => {
+    const onService = (e: Event) => {
+      const found = services.find((s) => s.title === (e as CustomEvent<string>).detail);
+      if (found) {
+        setServiceId(found.id);
+        setFailed(null);
+        setPick(null);
+        setStatus("idle");
+      }
+    };
+    const onSpecialist = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (team.some((m) => m.id === id)) {
+        setView("specialist");
+        setSpecialist(id);
+        setPick(null);
+        setStatus("idle");
+      }
+    };
+    window.addEventListener(SELECT_SERVICE_EVENT, onService);
+    window.addEventListener(SELECT_SPECIALIST_EVENT, onSpecialist);
+    return () => {
+      window.removeEventListener(SELECT_SERVICE_EVENT, onService);
+      window.removeEventListener(SELECT_SPECIALIST_EVENT, onSpecialist);
+    };
+  }, []);
+
   const picked = pick && pick.date === date ? pick : null;
   const pickedName = team.find((m) => m.id === (picked?.specialist ?? specialist))!.name;
 
-  const confirm = () => {
+  // Sends the request by email via /api/booking, as the old contact form did.
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
     if (!picked) return;
-    trackBookingClick("availability");
-    const detail: SelectSlotDetail = {
+    const form = e.currentTarget;
+    const data = {
+      ...(Object.fromEntries(new FormData(form)) as Record<string, string>),
       service: service.title,
       when: `${dayLong.format(dayDate(picked.date))}, ${picked.time} · ${pickedName}`,
     };
-    window.dispatchEvent(new CustomEvent(SELECT_SLOT_EVENT, { detail }));
-  };
+    setStatus("sending");
+    try {
+      const res = await fetch("/api/booking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      trackBookingLead(service.title);
+      form.reset();
+      setStatus("sent");
+    } catch {
+      setStatus("error");
+    }
+  }
 
   const label = "eyebrow mb-4 text-[11px] font-bold text-cocoa";
   const pill = (on: boolean) =>
@@ -138,7 +201,7 @@ export function Availability() {
       <span key={i} className={`${small ? "w-16" : "w-21"} h-11 animate-pulse rounded-2xl bg-espresso/8`} />
     ));
 
-  const status = error ? (
+  const loadError = error ? (
     <p role="alert" className="rounded-[20px] border border-dashed border-espresso/35 p-7 text-[15px] text-cocoa">
       Не успяхме да заредим свободните часове. Опитайте отново или се обадете на{" "}
       <a href={site.phoneHref} className="link-underline font-semibold text-espresso">
@@ -151,7 +214,7 @@ export function Availability() {
   return (
     <section id="chasove" data-nav-theme="light" className="px-6 pb-36 pt-28 sm:px-8">
       <div className="mx-auto max-w-[1240px]">
-        <div className="mb-14 flex flex-wrap items-end justify-between gap-8">
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-8">
           <div>
             <p className="eyebrow mb-7 text-cocoa">(05) Свободни часове</p>
             <h2 className="font-display text-[clamp(52px,8vw,124px)] font-medium leading-[0.88] tracking-[-0.03em]">
@@ -160,6 +223,10 @@ export function Availability() {
               <em className="text-mocha">своя час.</em>
             </h2>
           </div>
+          {/* The floating "Резервирай час" button parks here. */}
+          <div id="booking-slot" aria-hidden="true" className="hidden size-[220px] shrink-0 md:block" />
+        </div>
+        <div className="mb-12 flex">
           <div role="group" aria-label="Изглед" className="flex gap-1.5 rounded-full border border-espresso/25 p-1.5">
             <button type="button" aria-pressed={view === "specialist"} onClick={() => setView("specialist")} className={tab(view === "specialist")}>
               По специалист
@@ -277,7 +344,7 @@ export function Availability() {
                 {view === "specialist" ? "4 · Свободен час" : "3 · Специалист и час"}
                 {date ? ` · ${dayLong.format(dayDate(date))}` : ""}
               </p>
-              {status}
+              {loadError}
               {!error && view === "specialist" ? (
                 loading ? (
                   <div className="flex flex-wrap gap-2">{slotPlaceholders(10)}</div>
@@ -294,7 +361,7 @@ export function Availability() {
                           {g.times.map((t) => {
                             const on = picked?.specialist === specialist && picked.time === t;
                             return (
-                              <button key={t} type="button" aria-pressed={on} onClick={() => setPick({ specialist, date, time: t })} className={slotBtn(on)}>
+                              <button key={t} type="button" aria-pressed={on} onClick={() => choose({ specialist, date, time: t })} className={slotBtn(on)}>
                                 {t}
                               </button>
                             );
@@ -331,7 +398,7 @@ export function Availability() {
                                     type="button"
                                     aria-pressed={on}
                                     aria-label={`${t} при ${m.name}`}
-                                    onClick={() => setPick({ specialist: m.id, date, time: t })}
+                                    onClick={() => choose({ specialist: m.id, date, time: t })}
                                     className={slotBtn(on, true)}
                                   >
                                     {t}
@@ -363,16 +430,46 @@ export function Availability() {
                 {bookingPolicy.title} Тази услуга се потвърждава след консултация и депозит.
               </p>
             ) : null}
-            {picked ? (
-              <a
-                href="#contact"
-                onClick={confirm}
-                className="block rounded-full bg-terra px-6 py-4.5 text-center text-[15px] font-bold text-cashmere transition-transform duration-300 hover:scale-[1.02]"
-              >
-                Запази този час →
-              </a>
+            {picked && status === "sent" ? (
+              <div role="status" className="rounded-3xl bg-cashmere/10 p-6 text-center">
+                <p className="font-display text-4xl italic">Благодарим!</p>
+                <p className="mt-2 text-sm text-latte">Ще се свържем с вас до няколко часа, за да потвърдим часа.</p>
+              </div>
+            ) : picked ? (
+              <form onSubmit={submit} className="flex flex-col gap-3">
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-latte">
+                  Име
+                  <input name="name" required autoComplete="name" className={field} />
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-latte">
+                  Телефон
+                  <input name="phone" type="tel" required autoComplete="tel" className={field} />
+                </label>
+                {/* Honeypot: real visitors never see or fill this. */}
+                <input name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+                <button
+                  type="submit"
+                  disabled={status === "sending"}
+                  className="mt-1 rounded-full bg-terra px-6 py-4.5 text-[15px] font-bold text-cashmere transition-transform duration-300 hover:scale-[1.02] disabled:opacity-60"
+                >
+                  {status === "sending" ? "Изпращане…" : "Запази този час →"}
+                </button>
+                {status === "error" ? (
+                  <p role="alert" className="text-center text-sm text-terra-light">
+                    Нещо се обърка. Опитайте отново или се обадете на {site.phone}.
+                  </p>
+                ) : null}
+              </form>
             ) : (
-              <p className="rounded-full bg-cashmere/10 px-6 py-4.5 text-center text-[15px] font-bold text-sand">Изберете свободен час</p>
+              <>
+                <p className="rounded-full bg-cashmere/10 px-6 py-4.5 text-center text-[15px] font-bold text-sand">Изберете свободен час</p>
+                <p className="text-center text-xs text-sand">
+                  Не намирате удобен час? Обадете се на{" "}
+                  <a href={site.phoneHref} className="link-underline text-cashmere">
+                    {site.phone}
+                  </a>
+                </p>
+              </>
             )}
             {/* MOCK: say "на живо от FitSys" once /api/availability calls FitSys. */}
             <p className="text-center text-xs text-sand">Примерни часове · скоро на живо от FitSys</p>
