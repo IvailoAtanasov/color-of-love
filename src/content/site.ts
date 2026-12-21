@@ -288,10 +288,13 @@ export const bookingPolicy = {
   text: "Корекция на цвят и всички техники на изсветляване се извършват след индивидуална консултация; цената се определя според количеството продукт и времето за работа. Записването се потвърждава след консултация и депозит от 100 €. При отказ най-малко 3 дни преди часа депозитът се възстановява; при по-късен отказ – не се възстановява.",
 };
 
-/** Add `photo: "/images/team/name.jpg"` once portraits exist. */
-export const team: { name: string; role: string; photo?: string }[] = [
-  { name: "Поли Петкова", role: "Фризьор · колорист" },
-  { name: "Жулиета Богданова", role: "Маникюрист" },
-  { name: "Снежана Фьодорова", role: "Козметик" },
-  { name: "Георги Пенков", role: "Гримьор" },
+/**
+ * Add `photo: "/images/team/name.jpg"` once portraits exist. `id` is ours; when FitSys is
+ * connected it maps to that person's FitSys `instructor_id`.
+ */
+export const team: { id: string; name: string; role: string; photo?: string }[] = [
+  { id: "poli", name: "Поли Петкова", role: "Фризьор · колорист" },
+  { id: "zhulieta", name: "Жулиета Богданова", role: "Маникюрист" },
+  { id: "snezhana", name: "Снежана Фьодорова", role: "Козметик" },
+  { id: "georgi", name: "Георги Пенков", role: "Гримьор" },
 ];

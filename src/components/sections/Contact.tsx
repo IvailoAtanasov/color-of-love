@@ -14,7 +14,7 @@ export function Contact() {
       <div className="mx-auto max-w-[1320px]">
         <div className="flex flex-wrap items-center justify-between gap-12">
           <div>
-            <p className="eyebrow mb-8 text-cocoa">(05) Контакти</p>
+            <p className="eyebrow mb-8 text-cocoa">(06) Контакти</p>
             <h2 className="font-display text-[clamp(56px,11vw,190px)] font-medium leading-[0.85] tracking-[-0.03em]">
               Ела да
               <br />

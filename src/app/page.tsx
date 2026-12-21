@@ -11,6 +11,7 @@ import { Services } from "@/components/sections/Services";
 import { About } from "@/components/sections/About";
 import { Team } from "@/components/sections/Team";
 import { Gallery } from "@/components/sections/Gallery";
+import { Availability } from "@/components/sections/Availability";
 import { Contact } from "@/components/sections/Contact";
 import { jsonLdHtml, salonJsonLd } from "@/lib/structured-data";
 
@@ -28,6 +29,7 @@ export default function Home() {
         <About />
         <Team />
         <Gallery />
+        <Availability />
         <Contact />
       </main>
       <Footer />

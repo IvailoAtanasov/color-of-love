@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { services } from "@/content/site";
 import { trackBookingLead } from "@/lib/analytics";
 import { SELECT_SERVICE_EVENT } from "./Services";
+import { SELECT_SLOT_EVENT, type SelectSlotDetail } from "./Availability";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -13,6 +14,7 @@ const field =
 export function BookingForm() {
   const [status, setStatus] = useState<Status>("idle");
   const serviceRef = useRef<HTMLSelectElement>(null);
+  const whenRef = useRef<HTMLInputElement>(null);
 
   // "Запази час" on a services card preselects that service.
   useEffect(() => {
@@ -23,8 +25,18 @@ export function BookingForm() {
     // A service page links here as /?usluga=<id>#contact.
     const fromPage = services.find((s) => s.id === new URLSearchParams(window.location.search).get("usluga"));
     if (fromPage && serviceRef.current) serviceRef.current.value = fromPage.title;
+    // "Запази този час" in Свободни часове fills in the service and the chosen time.
+    const onSlot = (e: Event) => {
+      const { service, when } = (e as CustomEvent<SelectSlotDetail>).detail;
+      if (serviceRef.current && services.some((s) => s.title === service)) serviceRef.current.value = service;
+      if (whenRef.current) whenRef.current.value = when;
+    };
     window.addEventListener(SELECT_SERVICE_EVENT, onSelect);
-    return () => window.removeEventListener(SELECT_SERVICE_EVENT, onSelect);
+    window.addEventListener(SELECT_SLOT_EVENT, onSlot);
+    return () => {
+      window.removeEventListener(SELECT_SERVICE_EVENT, onSelect);
+      window.removeEventListener(SELECT_SLOT_EVENT, onSlot);
+    };
   }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -77,7 +89,7 @@ export function BookingForm() {
       </label>
       <label className="flex flex-col gap-2 text-sm font-medium">
         Удобен ден и час (по желание)
-        <input name="when" className={field} />
+        <input ref={whenRef} name="when" className={field} />
       </label>
       {/* Honeypot: real visitors never see or fill this. */}
       <input name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
