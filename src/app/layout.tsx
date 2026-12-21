@@ -34,7 +34,6 @@ export const metadata: Metadata = {
     description: site.description,
     images: [{ url: "/images/hero.jpg", width: 2184, height: 1284, alt: `Интериорът на ${site.name}` }],
   },
-  icons: { icon: "/brand/logo-color.png" },
 };
 
 export const viewport: Viewport = {
