@@ -7,6 +7,8 @@ import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { site } from "@/content/site";
 
 const lines = ["Красотата", "не е рутина.", "Тя е ритуал."];
+/** Staggered lines: left, indented, right (phones: all left). */
+const lineAlign = ["", "md:pl-[14vw]", "md:text-right"];
 
 /**
  * Full-screen salon. The mouse steers a "camera" (pan + slight 3D tilt) around the room.
@@ -92,23 +94,20 @@ export function Hero() {
 
       <div
         ref={ui}
-        className="absolute inset-0 flex flex-col justify-center gap-6 px-[6vw] pb-28 pt-28 md:flex-row md:items-center md:justify-between md:gap-10 md:pb-24 md:pt-32"
+        className="absolute inset-0 flex flex-col justify-center gap-6 px-[6vw] pb-28 pt-28 md:justify-end md:gap-8 md:px-[4vw] md:pb-24 md:pt-32"
       >
-        {/* The floating "Резервирай час" button parks here: under the headline on the left on phones, left of it on desktop. */}
-        <div id="hero-booking-slot" aria-hidden="true" className="order-2 size-[clamp(130px,22svh,180px)] shrink-0 md:order-1 md:size-[210px]" />
-        <div className="order-1 ml-auto max-w-[680px] text-right md:order-2">
-          <h1 className="font-display text-[clamp(52px,7vw,112px)] font-medium leading-[0.92] tracking-[-0.02em]">
-            {lines.map((line, i) => (
-              <span key={line} className="block overflow-hidden pb-[0.08em]">
-                <span
-                  className={`hero-line inline-block ${i === 1 ? "italic text-terra-light" : ""}`}
-                >
-                  {line}
-                </span>
-              </span>
-            ))}
-          </h1>
-          <p className="hero-fade ml-auto mt-5 max-w-[340px] text-base leading-relaxed text-cashmere-deep opacity-0">
+        {/* Oversized headline across the whole screen; each line sits at a different indent. */}
+        <h1 className="font-display text-[clamp(54px,min(17vw,10svh),110px)] font-medium leading-[0.86] tracking-[-0.035em] md:text-[clamp(88px,min(11.5vw,16svh),230px)] md:tracking-[-0.045em]">
+          {lines.map((line, i) => (
+            <span key={line} className={`block overflow-hidden pb-[0.06em] ${lineAlign[i]}`}>
+              <span className={`hero-line inline-block ${i === 1 ? "italic text-terra-light" : ""}`}>{line}</span>
+            </span>
+          ))}
+        </h1>
+        <div className="flex flex-col-reverse items-start gap-5 md:flex-row md:items-end md:justify-between md:gap-6">
+          {/* The floating "Резервирай час" button parks here: under the headline on the left. */}
+          <div id="hero-booking-slot" aria-hidden="true" className="size-[clamp(130px,22svh,180px)] shrink-0 md:size-[clamp(130px,20svh,210px)]" />
+          <p className="hero-fade max-w-[300px] text-sm md:max-w-[340px] md:text-right leading-relaxed text-cashmere-deep opacity-0 md:text-base">
             Коса, нокти, лице и грим. Пространство, в което времето тече по-бавно.
           </p>
         </div>
